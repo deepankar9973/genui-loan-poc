@@ -1,0 +1,42 @@
+{
+  "components": [
+    {
+      "name": "Page",
+      "props": { "children": "array" },
+      "description": "The main container for the screen."
+    },
+    {
+      "name": "Heading",
+      "props": { "text": "string", "level": "number" },
+      "description": "For titles and subtitles. Level 1 is the main title."
+    },
+    {
+      "name": "Text",
+      "props": { "content": "string" },
+      "description": "For displaying paragraphs or labels."
+    },
+    {
+      "name": "Slider",
+      "props": {
+        "id": "string",
+        "label": "string",
+        "min": "number",
+        "max": "number",
+        "step": "number",
+        "defaultValue": "number",
+        "unit": "string"
+      },
+      "description": "An interactive slider to select a numerical value."
+    },
+    {
+      "name": "InfoCard",
+      "props": { "label": "string", "value": "string" },
+      "description": "A highlighted card to display important information."
+    },
+    {
+      "name": "Button",
+      "props": { "text": "string", "variant": "'primary'|'secondary'" },
+      "description": "A clickable button. 'primary' is for the main action."
+    }
+  ]
+}

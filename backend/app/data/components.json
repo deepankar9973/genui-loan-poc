@@ -1,0 +1,40 @@
+{
+    "components": [
+      {
+        "name": "Page",
+        "description": "Root container for the page layout",
+        "props": {
+          "children": "array"
+        }
+      },
+      {
+        "name": "Heading",
+        "description": "Section heading with different levels",
+        "props": {
+          "level": "number",
+          "text": "string"
+        }
+      },
+      {
+        "name": "Slider",
+        "description": "Interactive slider for numerical input",
+        "props": {
+          "id": "string",
+          "label": "string",
+          "min": "number",
+          "max": "number",
+          "step": "number",
+          "defaultValue": "number",
+          "unit": "string"
+        }
+      },
+      {
+        "name": "Button",
+        "description": "Interactive button element",
+        "props": {
+          "text": "string",
+          "variant": "string"
+        }
+      }
+    ]
+  }

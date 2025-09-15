@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+.next/
+.env
+.env.local
+__pycache__/
+venv/
+backend/venv/
+.DS_Store
+*.pyc
+.vscode/
+dist/
+build/
+.idea/
+
+# Large files
+*.dylib
+*.so
+backend/venv/lib/python3.12/site-packages/torch/
+backend/venv/lib/python3.12/site-packages/onnxruntime/
