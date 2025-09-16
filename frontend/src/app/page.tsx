@@ -1,50 +1,80 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from "next/image";
 import { JsonRenderer } from '@/components/JsonRenderer';
 import { ComponentConfig } from '@/types/ui';
+
+interface User {
+  id: string;
+  name: string;
+  tech_familiarity: string;
+  income_category: string;
+  preferred_view: string;
+}
 
 export default function Home() {
   const [uiConfig, setUiConfig] = useState<ComponentConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [users, setUsers] = useState<User[]>([]);
+  const [selectedUser, setSelectedUser] = useState<string>('');
+  const [query, setQuery] = useState('');
 
-  const generateUI = async () => {
+  // Fetch users on component mount
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const response = await fetch('http://localhost:8006/users');
+        const data = await response.json();
+        setUsers(data);
+      } catch (err) {
+        console.error('Error fetching users:', err);
+        setError('Failed to load users');
+      }
+    };
+    fetchUsers();
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setLoading(true);
     setError(null);
 
     try {
-      console.log('Fetching UI config...');
-      const response = await fetch('http://localhost:8005/generate-ui', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          prompt: 'Create a loan selection screen with amount slider and EMI display',
-        }),
-      });
+        console.log('Sending request:', {
+            user_id: selectedUser,
+            prompt: query
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch UI configuration');
-      }
+        const response = await fetch('http://localhost:8006/generate-ui', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                user_id: selectedUser,
+                prompt: query,
+            }),
+        });
 
-      const data = await response.json();
-      // Add detailed logging
-      console.log('Received UI config:', JSON.stringify(data, null, 2));
-      console.log('Component structure:', data?.props?.children?.map(child => child.name));
-      
-      setUiConfig(data as ComponentConfig);
+        const data = await response.json();
+        
+        if (!response.ok) {
+            console.error('Server error:', data);
+            throw new Error(data.detail || 'Failed to fetch UI configuration');
+        }
+
+        console.log('Server response:', data);
+        setUiConfig(data as ComponentConfig);
     } catch (err) {
-      console.error('Error:', err);
-      setError('Failed to load the UI configuration');
+        console.error('Detailed error:', err);
+        setError(err instanceof Error ? err.message : 'An unknown error occurred');
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
-  };
+};
 
-  // Add debug render log
   console.log('Current UI config:', uiConfig);
 
   return (
@@ -65,39 +95,76 @@ export default function Home() {
 
       {/* Main Content */}
       <main className="container mx-auto py-8">
-        {/* Generate UI Button */}
-        <div className="max-w-2xl mx-auto mb-8">
-          <button
-            onClick={generateUI}
-            disabled={loading}
-            className="w-full bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 disabled:bg-blue-300"
-          >
-            {loading ? 'Generating...' : 'Generate Loan UI'}
-          </button>
+        <div className="max-w-2xl mx-auto space-y-6">
+          {/* User Selection */}
+          <div className="p-4 bg-white rounded-lg shadow">
+            <label className="block text-sm font-medium mb-2">Select User</label>
+            <select
+              value={selectedUser}
+              onChange={(e) => setSelectedUser(e.target.value)}
+              className="w-full p-2 border rounded-md mb-4"
+            >
+              <option value="">Select a user</option>
+              {users.map(user => (
+                <option key={user.id} value={user.id}>
+                  {user.name} - Category {user.income_category}
+                </option>
+              ))}
+            </select>
+
+            {/* Selected User Info */}
+            {selectedUser && users.find(u => u.id === selectedUser) && (
+              <div className="mb-4 p-3 bg-gray-50 rounded-md">
+                <h3 className="font-medium mb-2">User Profile</h3>
+                <p>Tech Familiarity: {users.find(u => u.id === selectedUser)?.tech_familiarity}</p>
+                <p>Preferred View: {users.find(u => u.id === selectedUser)?.preferred_view}</p>
+              </div>
+            )}
+
+            {/* Query Input */}
+            <form onSubmit={handleSubmit}>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Ask about your spending... (e.g., 'Show my expenses for this month')"
+                  className="flex-1 p-2 border rounded-md"
+                />
+                <button
+                  type="submit"
+                  disabled={!selectedUser || loading}
+                  className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                >
+                  {loading ? 'Loading...' : 'Ask'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Error Display */}
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-600 p-4 rounded-lg">
+              {error}
+            </div>
+          )}
+
+          {/* Loading State */}
+          {loading && (
+            <div className="space-y-4 animate-pulse">
+              <div className="h-8 bg-gray-200 rounded w-1/3"></div>
+              <div className="h-32 bg-gray-200 rounded"></div>
+              <div className="h-32 bg-gray-200 rounded"></div>
+            </div>
+          )}
+
+          {/* Generated UI */}
+          {!loading && uiConfig && (
+            <div className="bg-white rounded-lg shadow p-4">
+              <JsonRenderer config={uiConfig} />
+            </div>
+          )}
         </div>
-
-        {/* Error Display */}
-        {error && (
-          <div className="max-w-2xl mx-auto mb-6 bg-red-50 border border-red-200 text-red-600 p-4 rounded-lg">
-            {error}
-          </div>
-        )}
-
-        {/* Loading State */}
-        {loading && (
-          <div className="max-w-2xl mx-auto space-y-4 animate-pulse">
-            <div className="h-8 bg-gray-200 rounded w-1/3"></div>
-            <div className="h-32 bg-gray-200 rounded"></div>
-            <div className="h-32 bg-gray-200 rounded"></div>
-          </div>
-        )}
-
-        {/* Generated UI */}
-        {!loading && uiConfig && (
-          <div className="max-w-2xl mx-auto">
-            <JsonRenderer config={uiConfig} />
-          </div>
-        )}
       </main>
 
       {/* Footer */}
